@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MECHANICAL GENESIS — 机械生命</title>
+<meta name="description" content="A procedural Three.js short film: an industrial machine seed unfolds into a living miniature ecosystem." />
+<style>
+  :root{
+    --ink:#e8e4dc;
+    --dim:#8d8880;
+    --line:rgba(232,228,220,.16);
+    --accent:#d9b273;
+    --bg:#07090b;
+    --ui-blur: saturate(120%) blur(14px);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; background:var(--bg); overflow:hidden; }
+  body{
+    font-family: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB",
+                 "Microsoft YaHei", sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    user-select:none;
+    cursor:default;
+  }
+  canvas#stage{
+    position:fixed; inset:0; width:100%; height:100%; display:block;
+    background:#07090b;
+  }
+
+  /* ============================ TITLE LAYER ============================ */
+  #titles{
+    position:fixed; inset:0; pointer-events:none; z-index:20;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .title-block{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    opacity:0;
+    will-change:opacity, transform;
+  }
+  .t-kicker{
+    font-size:clamp(9px,0.78vw,13px);
+    letter-spacing:.62em; text-indent:.62em;
+    color:var(--dim);
+    text-transform:uppercase;
+    margin-bottom:clamp(14px,2.0vh,26px);
+    font-weight:500;
+  }
+  .t-main{
+    font-size:clamp(38px,7.4vw,132px);
+    font-weight:200;
+    letter-spacing:.22em; text-indent:.22em;
+    line-height:1.02;
+    background:linear-gradient(178deg,
+      #fffaf0 0%, #f0e2c8 26%, #c9a86a 48%, #8d7440 62%, #e8d5ac 78%, #fff8e8 100%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:transparent;
+    filter:drop-shadow(0 2px 26px rgba(0,0,0,.65));
+    position:relative;
+  }
+  .t-main::after{
+    content:attr(data-text);
+    position:absolute; left:0; top:0; width:100%;
+    background:linear-gradient(178deg, rgba(255,255,255,.0) 40%, rgba(255,240,210,.55) 52%, rgba(255,255,255,0) 62%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+    mix-blend-mode:screen;
+  }
+  .t-rule{
+    width:min(46vw,620px); height:1px; margin:clamp(16px,2.6vh,32px) 0 clamp(12px,1.8vh,22px);
+    background:linear-gradient(90deg, transparent, var(--line) 18%, rgba(217,178,115,.65) 50%, var(--line) 82%, transparent);
+    position:relative;
+  }
+  .t-rule::before, .t-rule::after{
+    content:''; position:absolute; top:-2.5px; width:6px; height:6px;
+    border:1px solid rgba(217,178,115,.7); transform:rotate(45deg);
+  }
+  .t-rule::before{ left:12%; } .t-rule::after{ right:12%; }
+  .t-sub{
+    font-size:clamp(10px,1.02vw,16px);
+    letter-spacing:.44em; text-indent:.44em;
+    color:rgba(232,228,220,.72);
+    font-weight:300;
+  }
+  .t-cjk{
+    margin-top:clamp(10px,1.6vh,20px);
+    font-size:clamp(11px,1.15vw,19px);
+    letter-spacing:1.1em; text-indent:1.1em;
+    color:rgba(217,178,115,.62);
+    font-weight:300;
+  }
+  .t-meta{
+    position:absolute; bottom:clamp(26px,5vh,64px);
+    font-size:clamp(8px,0.66vw,11px); letter-spacing:.4em; text-indent:.4em;
+    color:rgba(141,136,128,.55); text-transform:uppercase;
+  }
+
+  /* end card */
+  #end-card{ justify-content:flex-end; padding-bottom:clamp(40px,9vh,110px); }
+  .credits{
+    display:flex; flex-direction:column; align-items:center; gap:clamp(7px,1.15vh,14px);
+  }
+  .credit-row{
+    display:flex; align-items:baseline; gap:clamp(10px,1.4vw,22px);
+    opacity:0; will-change:opacity,transform;
+  }
+  .credit-key{
+    font-size:clamp(8px,0.68vw,11px); letter-spacing:.34em; text-indent:.34em;
+    color:rgba(141,136,128,.75); text-transform:uppercase; min-width:clamp(70px,7vw,120px);
+    text-align:right;
+  }
+  .credit-val{
+    font-size:clamp(11px,1.02vw,17px); letter-spacing:.20em; text-indent:.20em;
+    color:rgba(236,231,222,.94); font-weight:300;
+    background:linear-gradient(180deg,#fffaf0,#cbb488);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .credit-sep{
+    width:min(30vw,380px); height:1px; margin:clamp(10px,1.6vh,20px) 0;
+    background:linear-gradient(90deg,transparent,var(--line),transparent);
+  }
+  .credit-foot{
+    margin-top:clamp(12px,2vh,24px);
+    font-size:clamp(8px,0.62vw,10px); letter-spacing:.5em; text-indent:.5em;
+    color:rgba(141,136,128,.5); text-transform:uppercase;
+  }
+
+  /* ============================== HUD ============================== */
+  #hud{
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    padding:0 clamp(14px,2vw,30px) clamp(12px,1.6vh,20px);
+    display:flex; flex-direction:column; gap:10px;
+    transition:opacity .45s ease, transform .45s ease;
+  }
+  #hud.hidden{ opacity:0; transform:translateY(14px); pointer-events:none; }
+  #hud::before{
+    content:''; position:absolute; inset:-70px 0 0;
+    background:linear-gradient(180deg, transparent, rgba(4,6,8,.72) 62%);
+    pointer-events:none; z-index:-1;
+  }
+  .hud-row{ display:flex; align-items:center; gap:clamp(8px,1vw,16px); }
+  .btn{
+    appearance:none; border:1px solid var(--line); background:rgba(14,17,20,.55);
+    backdrop-filter:var(--ui-blur); -webkit-backdrop-filter:var(--ui-blur);
+    color:var(--ink); width:38px; height:32px; border-radius:7px;
+    font-size:12px; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:border-color .2s, background .2s, color .2s, transform .12s;
+  }
+  .btn:hover{ border-color:rgba(217,178,115,.6); background:rgba(30,26,20,.7); }
+  .btn:active{ transform:scale(.94); }
+  .btn.off{ color:var(--dim); }
+  .btn.wide{ width:auto; padding:0 13px; font-size:10px; letter-spacing:.18em; text-transform:uppercase; }
+
+  #scrub-wrap{ position:relative; flex:1; height:34px; display:flex; align-items:center; }
+  #scrub{
+    -webkit-appearance:none; appearance:none; width:100%; height:3px; border-radius:2px;
+    background:linear-gradient(90deg, rgba(217,178,115,.85) var(--p,0%), rgba(232,228,220,.16) var(--p,0%));
+    outline:none; cursor:pointer;
+  }
+  #scrub::-webkit-slider-thumb{
+    -webkit-appearance:none; width:11px; height:11px; border-radius:50%;
+    background:#f2e6cd; border:1px solid rgba(0,0,0,.5);
+    box-shadow:0 0 10px rgba(217,178,115,.7); cursor:grab;
+  }
+  #scrub::-moz-range-thumb{
+    width:11px; height:11px; border:none; border-radius:50%;
+    background:#f2e6cd; box-shadow:0 0 10px rgba(217,178,115,.7);
+  }
+  .markers{ position:absolute; left:0; right:0; top:50%; height:0; pointer-events:none; }
+  .marker{
+    position:absolute; top:-9px; width:1px; height:9px;
+    background:rgba(232,228,220,.28);
+  }
+  .marker span{
+    position:absolute; bottom:-16px; left:0; transform:translateX(-50%);
+    font-size:8px; letter-spacing:.14em; color:rgba(141,136,128,.6);
+    white-space:nowrap; text-transform:uppercase;
+  }
+  .meta{
+    display:flex; align-items:center; gap:14px;
+    font-size:10px; letter-spacing:.16em; color:var(--dim);
+    font-variant-numeric:tabular-nums; text-transform:uppercase;
+  }
+  .meta .shot{ color:rgba(217,178,115,.85); }
+  .meta .grow{ flex:1; }
+  #stats{ font-size:9.5px; letter-spacing:.1em; color:rgba(141,136,128,.62); }
+
+  #btn-show{
+    position:fixed; right:16px; bottom:16px; z-index:45;
+    opacity:0; pointer-events:none; transition:opacity .3s;
+  }
+  #btn-show.visible{ opacity:.5; pointer-events:auto; }
+  #btn-show:hover{ opacity:1; }
+
+  .hint{
+    position:fixed; left:50%; bottom:clamp(74px,10vh,110px); transform:translateX(-50%);
+    z-index:30; font-size:9.5px; letter-spacing:.3em; text-indent:.3em;
+    color:rgba(141,136,128,.5); text-transform:uppercase;
+    pointer-events:none; transition:opacity 1s ease;
+  }
+
+  /* ============================= LOADER ============================= */
+  #loader{
+    position:fixed; inset:0; z-index:100; background:#07090b;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:22px; transition:opacity .8s ease;
+  }
+  #loader.done{ opacity:0; pointer-events:none; }
+  .load-title{
+    font-size:clamp(16px,2.1vw,30px); font-weight:200;
+    letter-spacing:.5em; text-indent:.5em; color:rgba(232,228,220,.9);
+    background:linear-gradient(178deg,#fffaf0,#c9a86a 60%,#e8d5ac);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .load-bar{
+    width:min(38vw,340px); height:1px; background:rgba(232,228,220,.14); overflow:hidden;
+  }
+  .load-bar > i{
+    display:block; height:100%; width:0%;
+    background:linear-gradient(90deg,rgba(217,178,115,.4),#e6c98f);
+    transition:width .35s ease;
+  }
+  .load-text{
+    font-size:9.5px; letter-spacing:.34em; text-indent:.34em;
+    color:rgba(141,136,128,.7); text-transform:uppercase;
+    font-variant-numeric:tabular-nums;
+  }
+  #fatal{
+    position:fixed; inset:0; z-index:200; display:none;
+    align-items:center; justify-content:center; padding:40px;
+    background:#07090b; color:#e8e4dc; font-size:13px; line-height:1.7;
+    text-align:center; letter-spacing:.05em;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+
+<!-- ============================ TITLES ============================ -->
+<div id="titles">
+  <div class="title-block" id="title-main">
+    <div class="t-kicker" id="title-kicker">A Procedural Short Film</div>
+    <h1 class="t-main" id="title-a" data-text="MECHANICAL GENESIS">MECHANICAL GENESIS</h1>
+    <div class="t-rule"></div>
+    <div class="t-sub" id="title-b">FROM IRON &nbsp;·&nbsp; TO LEAF</div>
+    <div class="t-cjk" id="title-c">机 械 生 命</div>
+    <div class="t-meta">Three.js &nbsp;·&nbsp; Procedural Geometry &nbsp;·&nbsp; Real-time Render</div>
+  </div>
+
+  <div class="title-block" id="end-card">
+    <div class="credits">
+      <div class="credit-row" data-d="0.0"><span class="credit-key">Concept</span><span class="credit-val">Mechanical Genesis</span></div>
+      <div class="credit-row" data-d="0.5"><span class="credit-key">Geometry</span><span class="credit-val">Procedural · Recursive Branching</span></div>
+      <div class="credit-row" data-d="1.0"><span class="credit-key">Materials</span><span class="credit-val">PBR · Procedural Textures</span></div>
+      <div class="credit-row" data-d="1.5"><span class="credit-key">Lighting</span><span class="credit-val">Physical · PMREM IBL</span></div>
+      <div class="credit-row" data-d="2.0"><span class="credit-key">Post</span><span class="credit-val">DoF · Bloom · ACES</span></div>
+      <div class="credit-row" data-d="2.5"><span class="credit-key">Score</span><span class="credit-val">Synthesised In-browser</span></div>
+      <div class="credit-sep"></div>
+      <div class="credit-row" data-d="3.0"><span class="credit-key">Rendered with</span><span class="credit-val">Three.js · WebGL2</span></div>
+      <div class="credit-foot">Fin</div>
+    </div>
+  </div>
+</div>
+
+<div class="hint" id="hint">Space · Play &nbsp;&nbsp; H · Hide Interface &nbsp;&nbsp; F · Fullscreen</div>
+
+<!-- ============================== HUD ============================== -->
+<div id="hud">
+  <div class="hud-row">
+    <button class="btn" id="btn-play" title="Play / Pause (Space)">▶</button>
+    <button class="btn" id="btn-restart" title="Restart (R)">⟲</button>
+    <button class="btn" id="btn-mute" title="Mute (M)">🔊</button>
+    <div id="scrub-wrap">
+      <div class="markers" id="markers"></div>
+      <input id="scrub" type="range" min="0" max="1000" value="0" step="1" />
+    </div>
+    <button class="btn" id="btn-fullscreen" title="Fullscreen (F)">⛶</button>
+    <button class="btn" id="btn-hide" title="Hide interface (H)">—</button>
+  </div>
+  <div class="meta">
+    <span class="shot" id="shot-name">—</span>
+    <span id="timecode">00:00.00 / 01:04.00</span>
+    <span class="grow"></span>
+    <span id="stats">—</span>
+  </div>
+</div>
+<button class="btn" id="btn-show" title="Show interface (H)">▤</button>
+
+<div id="loader">
+  <div class="load-title">MECHANICAL GENESIS</div>
+  <div class="load-bar"><i id="loader-bar"></i></div>
+  <div class="load-text" id="loader-text">generating geometry…</div>
+</div>
+
+<div id="fatal"></div>
+
+<script type="module" src="/src/boot.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+shots/
+shots_*/
+out_test/
+renders/
+.DS_Store

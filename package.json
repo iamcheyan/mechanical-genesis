@@ -1,0 +1,22 @@
+{
+  "name": "mechanical-genesis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mechanical Genesis - a procedural Three.js short film: an industrial machine seed unfolding into a living miniature ecosystem.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "vendor": "node tools/vendor.mjs",
+    "export": "node tools/export-video.mjs"
+  },
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "puppeteer": "^23.6.0",
+    "vite": "^5.4.10"
+  }
+}
